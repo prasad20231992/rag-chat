@@ -1,0 +1,7 @@
+[server]
+# Upload size limit in MB for the sidebar file uploader
+maxUploadSize = 10
+
+[browser]
+# Don't send usage statistics to Streamlit
+gatherUsageStats = false

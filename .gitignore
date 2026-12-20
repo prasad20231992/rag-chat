@@ -1,0 +1,9 @@
+# Secrets: never commit API keys or the app password
+.streamlit/secrets.toml
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
