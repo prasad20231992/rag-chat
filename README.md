@@ -57,6 +57,24 @@ python rag.py --retrieve-only "How long should cold brew steep?"   # search only
 - Uploaded files only last for the browser session; to keep documents, commit them to `docs/`.
 - Free apps go to sleep after a period without visitors and take a moment to wake up.
 
+## Offline mode (no API key or credits)
+
+The app works without Claude. When there's no API key, the key is invalid, or the account
+has no credits, it answers by quoting the sentences from your documents that best match the
+question, with the same [1] citations, and says so under the answer. Add a working key and it
+switches to Claude on the next question, with no redeploy.
+
+Set `RAG_LLM` (environment variable or Streamlit secret) to choose:
+
+| `RAG_LLM` | Behaviour |
+|---|---|
+| `auto` (default) | Claude when it works, offline otherwise |
+| `claude` | Claude only; shows an error if it can't be reached |
+| `offline` | Never calls Claude, so nothing is ever billed |
+
+Offline answers are quotes, not summaries: they can't combine facts or say "I don't know",
+so a question the documents don't cover still gets the closest sentence.
+
 ## Settings
 
 At the top of `rag.py`:

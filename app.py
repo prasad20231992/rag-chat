@@ -20,9 +20,9 @@ from rag import (
     DOCS_DIR,
     BM25Index,
     RAGError,
-    answer_question,
+    answer,
     build_chunks,
-    condense_question,
+    condense,
     load_documents,
 )
 
@@ -41,6 +41,9 @@ def secret(name: str) -> str | None:
 # The Anthropic SDK reads its key from the environment, so copy it over from secrets.
 if (api_key := secret("ANTHROPIC_API_KEY")) and not os.environ.get("ANTHROPIC_API_KEY"):
     os.environ["ANTHROPIC_API_KEY"] = api_key
+# RAG_LLM: auto (default: Claude, offline fallback), claude, or offline.
+if (mode := secret("RAG_LLM")) and not os.environ.get("RAG_LLM"):
+    os.environ["RAG_LLM"] = mode
 
 
 def require_password() -> None:
@@ -112,7 +115,7 @@ def show_sources(hits: list[dict]) -> None:
         for i, hit in enumerate(hits, start=1):
             st.markdown(f"**[{i}] {hit['source']}** · score {hit['score']:.2f}")
             # Escape markdown symbols so "# Title" in a doc shows as plain text, not a heading.
-            st.markdown("> " + hit["text"].replace("#", "\\#").replace("*", "\\*"))
+            st.markdown("> " + hit["text"].replace("\n", " ").replace("#", "\\#").replace("*", "\\*"))
 
 
 def render(msg: dict) -> None:
@@ -125,6 +128,8 @@ def render(msg: dict) -> None:
     if msg.get("search_query"):
         st.caption(f"🔎 Searched for: *{msg['search_query']}*")
     st.markdown(msg["content"])
+    if msg.get("note"):
+        st.caption(msg["note"])
     if msg.get("hits"):
         show_sources(msg["hits"])
 
@@ -155,18 +160,19 @@ if question := st.chat_input("Ask a question, or a follow-up", max_chars=2000):
         try:
             # 1. Make follow-ups standalone so the search knows what "it" refers to.
             with st.spinner("Understanding the question..."):
-                search_query = condense_question(question, history)
+                search_query = condense(question, history)
             # 2. Retrieve passages for the standalone query.
             results = index.search(search_query, k)
             if not results:
                 reply = {"kind": "info", "content": "No relevant passages found in the documents."}
             else:
                 # 3. Answer with the passages plus the earlier conversation.
-                with st.spinner("Asking Claude..."):
-                    text = answer_question(question, results, history)
+                with st.spinner("Writing the answer..."):
+                    text, note = answer(question, results, history)
                 reply = {
                     "kind": "answer",
                     "content": text,
+                    "note": note,
                     "search_query": search_query if search_query != question else None,
                     "hits": [{"source": c.source, "text": c.text, "score": s} for c, s in results],
                 }
